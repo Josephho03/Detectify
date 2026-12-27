@@ -6,7 +6,6 @@ import { useTheme } from "next-themes";
 import ScrambleHover from "./ui/scramble";
 import { motion, useInView } from "framer-motion";
 import { useRef, useState } from "react";
-import { geist } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import {
   Shield,
@@ -47,7 +46,6 @@ export default function Features() {
         <h2
           className={cn(
             "via-foreground mb-8 bg-gradient-to-b from-zinc-800 to-zinc-700 dark:from-zinc-200 dark:to-zinc-400 bg-clip-text text-center text-4xl font-semibold tracking-tighter text-transparent md:text-[54px] md:leading-[60px]",
-            geist.className,
           )}
         >
           Main Features
@@ -84,9 +82,8 @@ export default function Features() {
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Advanced computer vision algorithms analyze facial features,
-                    lighting patterns, and pixel-level inconsistencies to identify
-                    manipulated media with high accuracy.
+                    Three detectors check every face for swaps, blending and AI
+                    generation, and show the evidence for what they found.
                   </p>
                 </div>
               </div>
@@ -203,15 +200,14 @@ export default function Features() {
                   </div>
                   {/* REVISION: Reduced font size on mobile */}
                   <h3 className="text-xl sm:text-2xl leading-none font-semibold tracking-tight">
-                    Real Time Analysis
+                    Fast Analysis
                   </h3>
                 </div>
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Process and analyze media in real-time with instant results.
-                    Get immediate feedback on uploaded content with millisecond
-                    response times.
+                    Images take a few seconds and short videos about a minute, even
+                    without a graphics card. Queue up to 10 files at once.
                   </p>
                 </div>
               </div>
@@ -238,7 +234,7 @@ export default function Features() {
               </div>
             </motion.div>
 
-            {/* Feature 3: Confidence Score Indicator */}
+            {/* Feature 3: Calibrated Suspicion Score */}
             <motion.div
               // REVISION: Removed xl:col-start-2 to allow natural flow below other cards
               className="group border-primary/40 text-card-foreground relative col-span-1 flex flex-col overflow-hidden rounded-xl border-2 p-4 sm:p-6 shadow-xl transition-all ease-in-out" // REVISION: Reduced base padding
@@ -267,9 +263,8 @@ export default function Features() {
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Clear visual indicators showing detection confidence levels
-                    with color-coded risk alerts. Understand the likelihood of
-                    manipulation at a glance.
+                    Every score is measured against real photos. Above 80 means only
+                    about 1 in 100 real photos would score as high on that detector.
                   </p>
                 </div>
               </div>
@@ -282,10 +277,10 @@ export default function Features() {
                       animate={isFeature3Hovering ? { scale: [1, 1.1, 1] } : { scale: 1 }}
                       transition={{ duration: 0.6 }}
                     >
-                      87.3%
+                      87
                     </motion.div>
                     <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-2">
-                      Confidence Score
+                      Example score
                     </p>
                   </div>
 
@@ -306,9 +301,9 @@ export default function Features() {
 
                   <div className="grid grid-cols-3 gap-2 sm:gap-3"> {/* REVISION: Reduced gap */}
                     {[
-                      { label: "Authentic", color: "bg-green-500", value: "12.7%" },
-                      { label: "Suspicious", color: "bg-yellow-500", value: "0%" },
-                      { label: "Fake", color: "bg-red-500", value: "87.3%" },
+                      { label: "Authentic", color: "bg-green-500", value: "0–49" },
+                      { label: "Suspicious", color: "bg-yellow-500", value: "50–79" },
+                      { label: "Fake", color: "bg-red-500", value: "80–100" },
                     ].map((item, index) => (
                       <motion.div
                         key={index}

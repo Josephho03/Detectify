@@ -87,6 +87,11 @@ export function StickyFooter() {
                       Detect Now
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/performance" className="hover:underline opacity-90 hover:opacity-100 text-sm">
+                      Accuracy
+                    </Link>
+                  </li>
                 </ul>
                 <ul className="space-y-2">
                   <li className="font-semibold mb-3">Learn</li>
@@ -164,7 +169,7 @@ export function StickyFooter() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              <p className="text-sm opacity-75">© 2025 Detectify. All rights reserved.</p>
+              <p className="text-sm opacity-75">© {new Date().getFullYear()} Detectify. All rights reserved.</p>
             </motion.div>
           </div>
         </motion.div>

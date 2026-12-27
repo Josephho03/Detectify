@@ -16,7 +16,7 @@ export default function AuthCallbackPage() {
     nextParam: string | null
   ) => {
     const safeNext =
-      nextParam && nextParam.startsWith("/") ? nextParam : "/";
+      nextParam && /^\/(?![/\\])/.test(nextParam) ? nextParam : "/"; // same-site paths only
 
     // If next is something specific (like /admin), just go there.
     if (safeNext !== "/") {

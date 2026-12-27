@@ -27,13 +27,13 @@ type ChatWidgetProps = {
   context?: Record<string, any>
 }
 
-const STORAGE_KEY = "detectify_chat_messages_v2"
+const STORAGE_KEY = "detectify_chat_messages_v3"
 
 const STARTER: ChatMessage[] = [
   {
     role: "assistant",
     content:
-      "**TL;DR:** Ask me anything about results, confidence, or safety.\n\n### What I can do\n- Explain **authentic / suspicious / deepfake**\n- Explain what **confidence %** means\n- Give **safe verification steps** (no blame / no accusations)\n\n### Quick start\n1. Tell me your result (verdict + confidence)\n2. Ask your question\n\n### Reminder\n- Research tool — always verify important decisions.",
+      "Hi! I can explain a result, what the suspicion score means, or how to check a photo or video another way.",
   },
 ]
 
@@ -158,7 +158,7 @@ export default function ChatWidget({
   const quickChips = useMemo(
     () => [
       "What does ‘suspicious’ mean?",
-      "What does the confidence % actually mean?",
+      "What does the suspicion score mean?",
       "What is deepfake?",
       "What should I do if I got a deepfake result?",
     ],
@@ -168,8 +168,8 @@ export default function ChatWidget({
   // nicer mode label
   const modeLabel = useMemo(() => {
     const m = String(context?.mode || "")
-    if (m === "image") return "Image model"
-    if (m === "video") return "Video model"
+    if (m === "image") return "Image result"
+    if (m === "video") return "Video result"
     return null
   }, [context?.mode])
 
@@ -191,29 +191,29 @@ export default function ChatWidget({
         body: JSON.stringify({
           message: trimmed,
           context,
-          history: nextMessages.slice(-8),
+          history: messages.slice(-8),
         }),
       })
 
-      if (!res.ok) {
-        const errText = await res.text()
-        throw new Error(errText || `HTTP ${res.status}`)
+      if (!res.ok || !res.body) {
+        const detail = await res.json().catch(() => null)
+        throw new Error(detail?.error || "The assistant is not available right now.")
       }
 
-      const data = await res.json()
-      const reply = data?.reply ?? "Sorry — I couldn’t generate a reply."
-
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }])
+      // Show the answer as it arrives.
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+      let reply = ""
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value) continue
+        reply += value
+        setMessages([...nextMessages, { role: "assistant", content: reply }])
+      }
+      if (!reply) throw new Error("The assistant sent an empty reply. Please try again.")
     } catch (e) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content:
-            "**TL;DR:** Something went wrong.\n\n### What it means\n- I couldn’t reach the assistant API.\n\n### What to do next\n1. Check your `/api/assistant` route.\n2. Confirm `OPENAI_API_KEY` is set.\n3. Retry.\n\n### Notes\n- If this keeps happening, show the terminal error.",
-        },
-      ])
-      console.error(e)
+      const text = e instanceof Error ? e.message : "Something went wrong. Please try again."
+      setMessages((prev) => [...prev, { role: "assistant", content: text }])
     } finally {
       setLoading(false)
     }
@@ -285,7 +285,7 @@ export default function ChatWidget({
                     <p className="text-sm font-semibold text-white">{title}</p>
                     <p className="text-[11px] text-zinc-400 flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-orange-400" />
-                      Structured help for results & safety
+                      Help with results and safety
                     </p>
                   </div>
                 </div>
@@ -327,7 +327,7 @@ export default function ChatWidget({
                   {modeLabel && (
                     <div className="px-4 pt-3">
                       <span className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-zinc-200">
-                        Mode: {modeLabel}
+                        {modeLabel}
                       </span>
                     </div>
                   )}
@@ -355,7 +355,7 @@ export default function ChatWidget({
                       </div>
                     ))}
 
-                    {loading && (
+                    {loading && messages[messages.length - 1]?.role === "user" && (
                       <div className="flex justify-start">
                         <div className="rounded-2xl px-3 py-2 text-sm bg-white/10 text-zinc-100 border border-white/10 flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin text-orange-400" />

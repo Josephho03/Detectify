@@ -3,6 +3,7 @@
 import { motion } from "framer-motion"
 import { useState, useEffect } from "react"
 import { Scan } from "lucide-react"
+import evaluation from "@/backend/weights/evaluation.json"
 
 export default function Hero() {
   const [mounted, setMounted] = useState(false)
@@ -88,8 +89,8 @@ export default function Hero() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mx-auto mb-12 max-w-2xl text-lg text-pretty text-muted-foreground"
             >
-              Advanced AI and computer vision technology that analyzes facial features and patterns in real-time to
-              detect manipulated media. Safeguard against scams, impersonation, and misinformation.
+              Upload a photo or video and see whether its faces look swapped, blended or AI-generated, with the evidence
+              behind every result.
             </motion.p>
 
             <motion.div
@@ -148,16 +149,16 @@ export default function Hero() {
               className="mt-16 grid grid-cols-3 gap-8 max-w-2xl mx-auto"
             >
               <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">90% ++</div>
-                <div className="text-sm text-muted-foreground mt-1">Detection Accuracy</div>
+                <div className="text-3xl font-bold text-foreground">{Object.keys(evaluation.detectors).length}</div>
+                <div className="text-sm text-muted-foreground mt-1">Independent detectors</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">&lt;10s</div>
-                <div className="text-sm text-muted-foreground mt-1">Analysis Time</div>
+                <div className="text-3xl font-bold text-foreground">2</div>
+                <div className="text-sm text-muted-foreground mt-1">Media types, one tool</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">100K+</div>
-                <div className="text-sm text-muted-foreground mt-1">Training Samples</div>
+                <div className="text-3xl font-bold text-foreground">0</div>
+                <div className="text-sm text-muted-foreground mt-1">Uploads stored</div>
               </div>
             </motion.div>
           </div>

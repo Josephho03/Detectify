@@ -14,7 +14,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectedFrom = searchParams?.get("redirectedFrom");
+  // Only paths on this site: "//other.site" and "/\\other.site" would leave it.
+  const requested = searchParams?.get("redirectedFrom") ?? "";
+  const redirectedFrom = /^\/(?![/\\])/.test(requested) ? requested : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +34,7 @@ export default function LoginPage() {
       if (!mounted) return;
       if (data.session) {
         let target = "/";
-        if (redirectedFrom && redirectedFrom.startsWith("/")) {
+        if (redirectedFrom) {
           target = redirectedFrom;
         } else {
           const { data: userData } = await supabase.auth.getUser();
@@ -97,7 +99,7 @@ export default function LoginPage() {
       }
 
       let target = "/";
-      if (redirectedFrom && redirectedFrom.startsWith("/")) {
+      if (redirectedFrom) {
         target = redirectedFrom;
       } else {
         const { data: profile } = await supabase
@@ -127,7 +129,7 @@ export default function LoginPage() {
         provider,
         options: {
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-            redirectedFrom && redirectedFrom.startsWith("/") ? redirectedFrom : "/"
+            redirectedFrom ?? "/"
           )}`,
           queryParams: { prompt: "consent" },
         },

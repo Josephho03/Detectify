@@ -1,0 +1,6 @@
+-r requirements.txt
+# Training and evaluation
+scikit-learn>=1.5
+# Tests
+pytest>=8
+httpx>=0.27

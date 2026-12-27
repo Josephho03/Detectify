@@ -59,7 +59,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
             </div>
           </div>
           {result.score !== null && (
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className={`text-4xl font-bold tabular-nums ${style.text}`}>{toPercent(result.score)}</p>
               <p className="text-sm text-muted-foreground">suspicion score</p>
             </div>

@@ -214,7 +214,7 @@ export default function Features() {
               {/* REVISION: Reduced min-height and text size for mobile */}
               <div className="flex min-h-[200px] sm:min-h-[300px] grow items-center justify-center select-none relative">
                 <h1 className="text-5xl sm:text-6xl leading-[100%] font-semibold sm:leading-normal">
-                  <span className='bg-background relative inline-block w-fit rounded-md border px-1.5 py-0.5 before:absolute before:top-0 before:left-0 before:z-10 before:h-full before:w-full before:bg-[url("/noise.gif")] before:opacity-[0.09] before:content-[""]'>
+                  <span className='bg-background relative inline-block w-fit rounded-md border px-1.5 py-0.5 before:absolute before:top-0 before:left-0 before:z-10 before:h-full before:w-full before:opacity-[0.09] before:content-[""]'>
                     <ScrambleHover
                       text="Detectify"
                       scrambleSpeed={70}

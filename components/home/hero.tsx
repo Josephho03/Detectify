@@ -153,8 +153,10 @@ export default function Hero() {
                 <div className="text-sm text-muted-foreground mt-1">Independent detectors</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">2</div>
-                <div className="text-sm text-muted-foreground mt-1">Media types, one tool</div>
+                <div className="text-3xl font-bold text-foreground">
+                  {(evaluation.ensemble.rates.real.flagged_deepfake * 100).toFixed(1)}%
+                </div>
+                <div className="text-sm text-muted-foreground mt-1">Real test faces wrongly called fake</div>
               </div>
               <div className="text-center">
                 <div className="text-3xl font-bold text-foreground">0</div>

@@ -30,7 +30,8 @@ Set `ALLOWED_ORIGINS` (comma separated) when the website is not on `localhost:30
 
 1. YuNet finds the faces. In video, 16 frames are sampled and each person is tracked.
 2. Each detector scores each face with the cropping it was trained with.
-3. Scores are calibrated against real photos: 50 is the level 5% of real photos reach, 80 is 1%.
+3. Scores are calibrated on real photos, so that about 5% of real faces reach 50 and 1% reach 80
+   on any detector. The detectors share that false-alarm budget.
 4. The highest detector decides, because each one covers different manipulations.
 5. A metadata label saying the image is AI-generated outranks the models.
 

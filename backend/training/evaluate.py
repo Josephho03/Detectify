@@ -20,7 +20,7 @@ import torch
 from sklearn.metrics import roc_auc_score, roc_curve
 from torch.utils.data import DataLoader, Dataset
 
-from detectify.calibration import DEEPFAKE, SUSPICIOUS, Reference
+from detectify.calibration import BUDGET, DEEPFAKE, SUSPICIOUS, Reference
 from detectify.models import CLASSES, DETECTORS, load_detector, to_tensor
 from training.blending import degrade, jpeg, self_blend
 from training.data import BLENDED, REAL, SYNTHETIC, load_crop
@@ -103,6 +103,7 @@ def main():
     ap.add_argument("--data", type=Path, default=Path("data/crops"))
     ap.add_argument("--weights", type=Path, default=Path("weights"))
     ap.add_argument("--v1", type=Path)
+    ap.add_argument("--cache", type=Path, help="folder for raw scores; delete it after changing data or weights")
     ap.add_argument("--only", nargs="*", default=list(DETECTORS))
     a = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -119,17 +120,29 @@ def main():
             print(f"{name}: no weights, skipped")
             continue
         model = load_detector(name, a.weights, device)
+
+        def run(items, wear="random wear", tag=""):
+            file = a.cache / f"{name}-{tag}-{wear}.npy" if a.cache else None
+            if file and file.exists():
+                return np.load(file)
+            out = score(model, items, wear)
+            if file:
+                a.cache.mkdir(parents=True, exist_ok=True)
+                np.save(file, out)
+            return out
+
         # Calibrate on worn and clean copies: real uploads are both.
-        refs[name] = ref = Reference.fit(np.concatenate([score(model, val_real, w) for w in ("random wear", "clean")]))
-        raw = score(model, test)
+        refs[name] = ref = Reference.fit(
+            np.concatenate([run(val_real, w, "val") for w in ("random wear", "clean")]), BUDGET[name])
+        raw = run(test, tag="test")
         calibrated = np.vectorize(ref.score)
         test_scores[name] = calibrated(raw)
         detectors[name] = {"auc_blended": auc(raw, y_test, BLENDED), "auc_synthetic": auc(raw, y_test, SYNTHETIC)}
-        extra_scores[name] = {k: calibrated(score(model, v)) for k, v in extras.items()}
+        extra_scores[name] = {k: calibrated(run(v, tag=k)) for k, v in extras.items()}
         if name == "specialist":
             robustness = {}
             for wear in WEAR:
-                r = score(model, test, wear)
+                r = run(test, wear, "test")
                 robustness[wear] = {"auc_blended": auc(r, y_test, BLENDED), "auc_synthetic": auc(r, y_test, SYNTHETIC)}
             detectors[name]["robustness"] = robustness
         print(name, detectors[name], flush=True)

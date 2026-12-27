@@ -9,7 +9,7 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  const supabase = supabaseServer();
+  const supabase = await supabaseServer();
 
   // Get logged-in user
   const {

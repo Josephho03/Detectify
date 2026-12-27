@@ -18,17 +18,17 @@ export function FAQSection() {
     {
       question: "How accurate is Detectify’s deepfake detection?",
       answer:
-        "Detectify currently achieves above 90% accuracy on most image and video deepfake samples. While the system performs strongly on common manipulation techniques, new and highly sophisticated deepfakes may be harder to identify accurately.",
+        "It depends on the type of manipulation. The Accuracy page shows the measured results, including false alarms and known weak spots. New generation methods are always harder to catch.",
     },
     {
       question: "What types of media can Detectify analyze?",
       answer:
-        "Detectify supports analysis for both images and short videos. It examines facial expressions, blinking patterns, lighting inconsistencies, compression artifacts, and other digital traces.",
+        "Detectify supports analysis for both images and short videos. It examines each face for traces of blending, face swapping and AI generation, and it also reads file metadata and compression.",
     },
     {
       question: "How fast does Detectify process a scan?",
       answer:
-        "Image scans typically take 2–5 seconds, while short video scans may take around 10–30 seconds depending on file size.",
+        "Images usually take a few seconds. Videos can take up to a minute on a computer without a graphics card.",
     },
     {
       question: "Is Detectify suitable for legal or official investigations?",
@@ -43,7 +43,7 @@ export function FAQSection() {
     {
       question: "Is Detectify safe and private to use?",
       answer:
-        "Yes. Media is processed securely and deleted immediately after scanning.",
+        "Your files are analysed and then discarded. If you are logged in, only the result is saved to your history.",
     },
   ]
 

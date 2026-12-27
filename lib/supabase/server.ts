@@ -1,22 +1,16 @@
 import { cookies } from "next/headers";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 
-export const supabaseServer = () => {
-  const cookieStore = cookies();
-
+export const supabaseServer = async () => {
+  const store = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-
-        set(name: string, value: string, options: CookieOptions) {
-        },
-        remove(name: string, options: CookieOptions) {
-        },
+        getAll: () => store.getAll(),
+        // Server components cannot set cookies. proxy.ts refreshes the session instead.
+        setAll: () => {},
       },
     }
   );

@@ -12,25 +12,25 @@ export function HowToUse() {
     {
       icon: Upload,
       title: "Upload Your Media",
-      description: "Upload images or video frames that you want to verify. We support JPG, PNG, and MP4 formats.",
+      description: "Choose the photos or videos you want to check. JPG, PNG, WebP, MP4, MOV and WebM all work.",
       details:
-        "Simply drag and drop your files or click to browse. Our system accepts multiple file formats and processes them securely.",
+        "Drop in up to 10 files at once, paste a screenshot, or click to browse.",
     },
     {
       icon: Scan,
       title: "AI Analysis",
       description:
-        "Our advanced AI analyzes facial features, patterns, and inconsistencies using computer vision techniques.",
+        "Three neural networks examine every face, each trained on a different kind of manipulation.",
       details:
-        "Deep learning algorithms examine thousands of data points including facial landmarks, lighting consistency, and digital artifacts to detect manipulation.",
+        "They look for face swaps, blending edges and AI-generated faces. File metadata is checked for editing and AI labels.",
     },
     {
       icon: FileCheck,
       title: "Get Results",
       description:
-        "Receive detailed detection results with confidence scores and visual indicators highlighting suspicious areas.",
+        "See a suspicion score, what each detector found, and a heatmap of the areas that mattered.",
       details:
-        "View comprehensive reports with confidence percentages, risk levels, and highlighted areas of concern in an easy-to-understand format.",
+        "For videos, a timeline shows which moments look suspicious. Save the report as a PDF to share it.",
     },
   ]
 

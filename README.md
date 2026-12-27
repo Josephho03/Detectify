@@ -12,7 +12,7 @@ evidence behind each result. Final year project.
 
 ## Run it
 
-You need Node.js 20+, Python 3.11+ and a [Supabase](https://supabase.com) project.
+You need Node.js 22.12+, Python 3.11+ and a [Supabase](https://supabase.com) project.
 
 1. Copy `.env.example` to `.env.local` and fill it in.
 2. Compare `supabase/schema.sql` with your database, then run it in the Supabase SQL editor.

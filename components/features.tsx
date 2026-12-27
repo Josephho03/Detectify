@@ -264,7 +264,7 @@ export default function Features() {
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
                     Every score is measured against real photos. Above 80 means only
-                    about 1 in 100 real photos would score as high on that detector.
+                    about 1 in 100 real faces would score as high.
                   </p>
                 </div>
               </div>

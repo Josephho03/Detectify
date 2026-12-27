@@ -31,7 +31,7 @@ How Detectify works:
   1. A blending and synthetic-face detector: EfficientNet-B0 trained for this project on real photos, self-blended photos and StyleGAN2 faces. It separates real, blended and synthetic faces.
   2. A face-swap detector: EfficientNet-B4 from DeepfakeBench, trained on FaceForensics++.
   3. A face-swap detector: EfficientNet-B7 from the winning DFDC challenge entry.
-- The suspicion score runs from 0 to 100 and is NOT a probability of being fake. It is calibrated on real photos: on one detector, about 5% of real photos score 50 or more and about 1% score 80 or more. The highest detector score is used.
+- The suspicion score runs from 0 to 100 and is NOT a probability of being fake. It is calibrated on real photos: it is designed so that about 5% of real faces score 50 or more and about 1% score 80 or more. The highest detector score is used.
 - 50 to 79 is "suspicious", 80 or more is "likely manipulated". Below 50 means no manipulation was found, which is not proof of authenticity.
 - Images also get a heatmap, a compression map, and a check of metadata, Content Credentials and AI labels.
 - Videos: 16 frames are sampled, each person is tracked, and the average decides. A timeline shows the score over time.

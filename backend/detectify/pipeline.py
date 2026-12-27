@@ -24,8 +24,8 @@ ABOUT = {
     "dfdc": "Face-swap detector (DFDC challenge)",
 }
 TITLES = {
-    "deepfake": ("Likely manipulated", "At least one detector scored this higher than 99% of the real photos it was calibrated on."),
-    "suspicious": ("Suspicious", "The result is higher than for most real photos, but not high enough for a firm call. Check it another way."),
+    "deepfake": ("Likely manipulated", "At least one detector scored this at a level that only about 1 in 100 real faces reaches."),
+    "suspicious": ("Suspicious", "This scored above the normal range for real faces, but not high enough for a firm call. Check it another way."),
     "authentic": ("No manipulation found", "All detectors scored this in the normal range for real photos. That lowers the risk but is not proof."),
     "no_face": ("No face to analyse", "The detectors only examine faces, and none was found. This is not a judgement on the media."),
 }
@@ -103,9 +103,9 @@ class Pipeline:
         reasons = []
         for d in subject["detectors"]:
             if d["verdict"] == "deepfake":
-                reasons.append(f"{d['name']}: scored higher than 99% of real photos.")
+                reasons.append(f"{d['name']}: far above the normal range for real photos.")
             elif d["verdict"] == "suspicious":
-                reasons.append(f"{d['name']}: scored higher than 95% of real photos.")
+                reasons.append(f"{d['name']}: above the normal range for real photos.")
         if not reasons:
             reasons.append(f"All {len(subject['detectors'])} detectors scored in the normal range for real photos.")
         flagged = subject["verdict"] != "authentic"

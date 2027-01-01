@@ -8,7 +8,7 @@
 
 ## What it does
 
-- **Scan a photo or video.** The result is authentic, suspicious or deepfake, and photos can also be marked as filtered. Scanning needs an account.
+- **Scan a photo or video.** A photo comes back as authentic, filtered, suspicious or deepfake, and a video as authentic or deepfake. Scanning needs an account.
 - **Learn to spot fakes yourself**, with a quiz and a news page.
 - **Ask the assistant** what a result means.
 - **Run the site from an admin area:** users, scans, news and quiz questions.

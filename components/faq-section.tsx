@@ -28,7 +28,7 @@ export function FAQSection() {
     {
       question: "How fast does Detectify process a scan?",
       answer:
-        "Images usually take a few seconds. Videos can take up to a minute on a computer without a graphics card.",
+        "Images usually take a few seconds and videos about a minute, depending on your device. The first scan also downloads the detectors, about 45 MB.",
     },
     {
       question: "Is Detectify suitable for legal or official investigations?",
@@ -43,7 +43,7 @@ export function FAQSection() {
     {
       question: "Is Detectify safe and private to use?",
       answer:
-        "Your files are analysed and then discarded. If you are logged in, only the result is saved to your history.",
+        "Yes. The scan runs in your own browser, so your photo or video is never uploaded. If you are logged in, the result is saved to your history, but never the file. If you ask the assistant about a result, the scores are sent with your question, not the picture.",
     },
   ]
 

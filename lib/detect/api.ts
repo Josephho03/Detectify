@@ -1,10 +1,11 @@
 import { supabaseBrowser } from "@/lib/supabase/client"
+import { analyseImage, analyseVideo } from "./engine"
 import { toPercent, type DetectionResult } from "./types"
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_DETECT_API_URL ?? process.env.NEXT_PUBLIC_IMAGE_API_URL ?? "http://127.0.0.1:8000"
+/** Optional. Without it, or when it does not answer, scans run in the visitor's browser. */
+const SERVER = process.env.NEXT_PUBLIC_DETECT_API_URL
 
-export const LIMITS = { image: 20, video: 100 } // MB, enforced again by the backend
+export const LIMITS = { image: 20, video: 100 } // MB
 
 export function mediaKind(file: File): "image" | "video" | null {
   if (file.type.startsWith("image/")) return "image"
@@ -20,16 +21,26 @@ export function validateFile(file: File): string | null {
   return null
 }
 
-export async function analyse(file: File, signal?: AbortSignal): Promise<DetectionResult> {
+export async function analyse(file: File, signal: AbortSignal, onStage: (text: string) => void): Promise<DetectionResult> {
   const kind = mediaKind(file)
+  if (SERVER) {
+    const answer = await askServer(SERVER, file, kind, signal)
+    if (answer) return answer
+  }
+  return (kind === "video" ? analyseVideo : analyseImage)(file, { signal, onStage })
+}
+
+/** Null when no server answers. */
+async function askServer(server: string, file: File, kind: string | null, signal: AbortSignal): Promise<DetectionResult | null> {
   const body = new FormData()
   body.append("file", file)
   let res: Response
   try {
-    res = await fetch(`${API_URL}/detect/${kind}`, { method: "POST", body, signal })
+    res = await fetch(`${server}/detect/${kind}`, { method: "POST", body, signal })
   } catch (e) {
-    if (signal?.aborted) throw e
-    throw new Error("The detection server is not reachable. Start the backend and try again.")
+    if (signal.aborted) throw e
+    console.warn("The detection server did not answer, so this scan runs in the browser.")
+    return null
   }
   if (!res.ok) {
     const detail = await res.json().then((d) => d?.detail).catch(() => null)
@@ -52,4 +63,6 @@ export async function logScan(result: DetectionResult) {
     confidence: result.verdict === "authentic" ? 100 - score : score,
   })
   if (error) console.error("Could not save the scan:", error.message)
+  // The admin pages read this as "last active".
+  await supabase.from("profiles").update({ updated_at: new Date().toISOString() }).eq("id", data.user.id)
 }

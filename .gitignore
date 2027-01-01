@@ -52,5 +52,8 @@ backend/data/
 data/
 datasets/
 
+# Copied from node_modules by scripts/copy-runtime.mjs
+public/engine/ort/
+
 # Secrets (DO NOT COMMIT)
 backend/kaggle.json

@@ -6,7 +6,6 @@ import threading
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
 import torch
 
@@ -21,12 +20,11 @@ MIN_RELIABLE_FACE = 64
 ABOUT = {
     "specialist": "Blending & synthetic-face detector",
     "ffpp": "Face-swap detector (FaceForensics++)",
-    "dfdc": "Face-swap detector (DFDC challenge)",
 }
 TITLES = {
     "deepfake": ("Likely manipulated", "At least one detector scored this at a level that only about 1 in 100 real faces reaches."),
     "suspicious": ("Suspicious", "This scored above the normal range for real faces, but not high enough for a firm call. Check it another way."),
-    "authentic": ("No manipulation found", "All detectors scored this in the normal range for real photos. That lowers the risk but is not proof."),
+    "authentic": ("No manipulation found", "Every detector scored this in the normal range for real faces. That lowers the risk but is not proof."),
     "no_face": ("No face to analyse", "The detectors only examine faces, and none was found. This is not a judgement on the media."),
 }
 
@@ -36,11 +34,10 @@ class Pipeline:
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.faces = FaceDetector()
         references = calibration.load(weights / "calibration.json")
-        self.models, self.references = {}, {}
+        self.models, self.references = {}, references
         for name in DETECTORS:
-            if name in references and (weights / f"{name}.pth").exists():
+            if name in references["photo"] and (weights / f"{name}.pth").exists():
                 self.models[name] = load_detector(name, weights, self.device)
-                self.references[name] = references[name]
         if not self.models:
             raise RuntimeError(f"No detector weights in {weights}. See backend/README.md.")
         self.missing = [n for n in DETECTORS if n not in self.models]
@@ -71,19 +68,7 @@ class Pipeline:
         model = self.models[name]
         cam = explain.grad_cam(model, model.prepare(rgb, box).to(self.device))
         crop, region = model.crop(rgb, box)
-        if crop.shape[0] != crop.shape[1]:  # undo the letterboxing of the B7 input
-            h, w = (int(s * model.size / max(crop.shape[:2])) for s in crop.shape[:2])
-            y, x = (model.size - h) // 2, (model.size - w) // 2
-            cam = cam[y : y + h, x : x + w]
-            side = max(crop.shape[:2])
-            canvas = np.zeros((side, side, 3), np.uint8)
-            heat = np.zeros((side, side), np.float32)
-            oy, ox = (side - crop.shape[0]) // 2, (side - crop.shape[1]) // 2
-            canvas[oy : oy + crop.shape[0], ox : ox + crop.shape[1]] = crop
-            heat[oy : oy + crop.shape[0], ox : ox + crop.shape[1]] = cv2.resize(cam, crop.shape[1::-1])
-            image = explain.overlay(canvas, heat)
-        else:
-            image = explain.overlay(crop, cam)
+        image = explain.overlay(crop, cam)
         return {"heatmap": forensics.to_data_url(image), "heatmap_detector": ABOUT[name],
                 "region": explain.strongest_region(cam, region, box)}
 
@@ -103,11 +88,11 @@ class Pipeline:
         reasons = []
         for d in subject["detectors"]:
             if d["verdict"] == "deepfake":
-                reasons.append(f"{d['name']}: far above the normal range for real photos.")
+                reasons.append(f"{d['name']}: far above the normal range for real faces.")
             elif d["verdict"] == "suspicious":
-                reasons.append(f"{d['name']}: above the normal range for real photos.")
+                reasons.append(f"{d['name']}: above the normal range for real faces.")
         if not reasons:
-            reasons.append(f"All {len(subject['detectors'])} detectors scored in the normal range for real photos.")
+            reasons.append("Every detector scored in the normal range for real faces.")
         flagged = subject["verdict"] != "authentic"
         kind = subject.get("kind")
         if flagged and kind and max(kind, key=kind.get) != "real":
@@ -141,7 +126,7 @@ class Pipeline:
                 crops = [(rgb, f.box) for f in faces]
                 logits = {n: self._logits(n, crops) for n in self.models}
                 for i, face in enumerate(faces):
-                    scores = {n: self.references[n].score(logits[n][i]) for n in self.models}
+                    scores = {n: self.references["photo"][n].score(logits[n][i]) for n in self.models}
                     subject = {**self._subject(scores), "box": list(face.box)}
                     if "specialist" in self.models:
                         subject["kind"] = self._kind([crops[i]])
@@ -164,7 +149,7 @@ class Pipeline:
                           reasons=[meta["ai_label"] + "."] + result["reasons"])
         return result
 
-    def analyse_video(self, path: str, frames=16, thorough=True) -> dict:
+    def analyse_video(self, path: str, frames=16) -> dict:
         start = time.time()
         info, sampled = video.sample_frames(path, frames)
         with self.lock:
@@ -175,16 +160,11 @@ class Pipeline:
                 crops = [(sampled[i][1], track.faces[i].box) for i in order]
                 scores, per_frame = {}, np.zeros(len(order))
                 for name in self.models:
-                    pick = np.arange(len(order))
-                    if name == "dfdc":
-                        if not thorough:
-                            continue
-                        pick = np.unique(np.linspace(0, len(order) - 1, min(6, len(order))).astype(int))
-                    logits = self._logits(name, [crops[j] for j in pick])
+                    logits, reference = self._logits(name, crops), self.references["video"][name]
                     # Averaging before calibration stops one odd frame from deciding the video.
-                    scores[name] = self.references[name].score(float(logits.mean()))
-                    for j, value in zip(pick, logits):
-                        per_frame[j] = max(per_frame[j], self.references[name].score(float(value)))
+                    scores[name] = reference.score(float(logits.mean()))
+                    for j, value in enumerate(logits):
+                        per_frame[j] = max(per_frame[j], reference.score(float(value)))
                 worst = int(per_frame.argmax())
                 subject = {**self._subject(scores), "box": list(track.faces[order[worst]].box),
                            "timeline": [{"time": round(sampled[i][0], 2), "score": round(float(s), 4)}

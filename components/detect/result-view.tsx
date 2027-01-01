@@ -49,7 +49,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
   return (
     <div id="detectify-report" className="space-y-5">
       <section className={`rounded-2xl border p-5 sm:p-7 ${style.soft}`} aria-live="polite">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
           <div className="flex min-w-0 items-start gap-4">
             <Icon className={`mt-1 h-8 w-8 shrink-0 ${style.text}`} />
             <div className="min-w-0">
@@ -59,7 +59,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
             </div>
           </div>
           {result.score !== null && (
-            <div className="sm:text-right">
+            <div className="shrink-0 sm:text-right">
               <p className={`text-4xl font-bold tabular-nums ${style.text}`}>{toPercent(result.score)}</p>
               <p className="text-sm text-muted-foreground">suspicion score</p>
             </div>
@@ -79,7 +79,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
-                alt={`Uploaded file ${file.name}`}
+                alt={`Your file ${file.name}`}
                 className="max-h-[26rem] w-auto rounded-lg"
                 onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
               />
@@ -192,7 +192,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
             {result.video && (
               <>
                 <Row label="Size" value={`${result.video.width} × ${result.video.height}`} />
-                <Row label="Length" value={`${result.video.duration}s at ${result.video.fps} fps`} />
+                <Row label="Length" value={`${result.video.duration}s${result.video.fps ? ` at ${result.video.fps} fps` : ""}`} />
                 <Row label="Frames analysed" value={result.video.frames_analysed} />
               </>
             )}
@@ -200,7 +200,7 @@ export function ResultView({ result, file, url }: { result: DetectionResult; fil
           </dl>
           {result.detectors_missing.length > 0 && (
             <p className="mt-4 text-sm text-amber-700 dark:text-amber-400">
-              This server is running without {result.detectors_missing.length} of its detectors, so it can miss more.
+              {result.detectors_missing.length} of the detectors did not run, so this scan can miss more.
             </p>
           )}
         </Panel>

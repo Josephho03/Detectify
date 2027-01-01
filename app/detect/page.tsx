@@ -1,13 +1,17 @@
 "use client"
 
+import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { FileVideo, Loader2, Upload, X } from "lucide-react"
+import { FileVideo, Loader2, ShieldCheck, Upload, X } from "lucide-react"
 import ChatWidget from "@/components/ChatWidget"
 import { ResultView } from "@/components/detect/result-view"
 import { SiteHeader } from "@/components/site-header"
 import { Button } from "@/components/ui/button"
 import { LIMITS, analyse, logScan, mediaKind, validateFile } from "@/lib/detect/api"
+import { NEEDED } from "@/lib/detect/engine"
+import { onProgress, progress, warmUp } from "@/lib/detect/engine/runtime"
 import { VERDICT_STYLE, toPercent, type DetectionResult } from "@/lib/detect/types"
+import { supabaseBrowser } from "@/lib/supabase/client"
 
 type Item = {
   id: string
@@ -20,11 +24,27 @@ type Item = {
 
 const MAX_FILES = 10
 
+/** Generated faces, so that anyone can try a scan without their own file. These people do not exist. */
+const SAMPLES = [
+  { src: "/samples/generated-1.jpg", label: "AI-generated man" },
+  { src: "/samples/generated-2.jpg", label: "AI-generated woman" },
+]
+
+/** On a metered connection, wait until a file is chosen before downloading the detectors. */
+const savesData = () => {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string } }).connection
+  return Boolean(c?.saveData || c?.type === "cellular")
+}
+
 export default function DetectPage() {
   const [items, setItems] = useState<Item[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [problems, setProblems] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
+  const [stage, setStage] = useState("")
+  const [arrived, setArrived] = useState(0)
+  const [ready, setReady] = useState(false)
+  const [signedIn, setSignedIn] = useState(true)
   const input = useRef<HTMLInputElement>(null)
   const itemsRef = useRef(items)
   itemsRef.current = items
@@ -33,7 +53,17 @@ export default function DetectPage() {
   const update = (id: string, patch: Partial<Item>) =>
     setItems((all) => all.map((i) => (i.id === id ? { ...i, ...patch } : i)))
 
+  useEffect(() => onProgress(() => setArrived(progress(NEEDED))), [])
+  const prepare = useCallback(() => {
+    warmUp(NEEDED).then(() => setReady(true), () => undefined) // a failure is shown when a file is scanned
+  }, [])
+  useEffect(() => {
+    if (!savesData()) prepare()
+    supabaseBrowser().auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)), () => undefined)
+  }, [prepare])
+
   const addFiles = useCallback((files: File[]) => {
+    prepare()
     const room = MAX_FILES - itemsRef.current.length
     const issues = files.map(validateFile).filter((m): m is string => m !== null)
     const valid = files.filter((f) => validateFile(f) === null)
@@ -47,9 +77,15 @@ export default function DetectPage() {
     setProblems(issues)
     if (added.length) {
       setItems((all) => [...all, ...added])
-      setSelectedId((current) => current ?? added[0].id)
+      setSelectedId(added[0].id)
     }
-  }, [])
+  }, [prepare])
+
+  const trySample = async ({ src, label }: (typeof SAMPLES)[number]) => {
+    const res = await fetch(src).catch(() => null)
+    if (!res?.ok) return setProblems(["The sample could not be loaded. Please try again."])
+    addFiles([new File([await res.blob()], `${label}.jpg`, { type: "image/jpeg" })])
+  }
 
   // Work through the queue one file at a time.
   useEffect(() => {
@@ -58,8 +94,9 @@ export default function DetectPage() {
     if (!next) return
     const abort = new AbortController()
     running.current = { id: next.id, abort }
+    setStage("")
     update(next.id, { status: "running" })
-    analyse(next.file, abort.signal)
+    analyse(next.file, abort.signal, setStage)
       .then((result) => {
         running.current = null
         update(next.id, { status: "done", result })
@@ -108,6 +145,21 @@ export default function DetectPage() {
           <p className="mt-3 max-w-2xl text-muted-foreground">
             Every face is examined for face swaps, blending and AI generation. You see the evidence behind each result.
           </p>
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              The scan runs on your own device. Your file is never uploaded.
+              {!signedIn && (
+                <>
+                  {" "}
+                  <Link href="/login?redirectedFrom=/detect" className="underline underline-offset-4 hover:text-foreground">
+                    Log in
+                  </Link>{" "}
+                  to keep a history of your results.
+                </>
+              )}
+            </span>
+          </p>
         </div>
 
         <input
@@ -150,6 +202,43 @@ export default function DetectPage() {
           )}
         </button>
 
+        {!items.length && (
+          <div className="mt-6">
+            <p className="text-sm text-muted-foreground">No file at hand? Try one of these, then compare it with a photo of yourself:</p>
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {SAMPLES.map((s) => (
+                <li key={s.src}>
+                  <button
+                    type="button"
+                    onClick={() => trySample(s)}
+                    className="flex items-center gap-3 rounded-xl border border-border bg-card p-2 pr-4 text-left text-sm transition-colors hover:border-primary"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.src} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                    {s.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!ready && arrived > 0 && (
+          <div className="mt-6 max-w-md print:hidden">
+            <p className="text-sm text-muted-foreground">
+              {arrived < 1 ? "Downloading the detectors, about 45 MB. This happens once." : "Starting the detectors…"}
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Detectors downloaded"
+              aria-valuenow={Math.round(arrived * 100)}
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+            >
+              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${arrived * 100}%` }} />
+            </div>
+          </div>
+        )}
+
         {problems.length > 0 && (
           <ul role="alert" className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm print:hidden">
             {problems.map((p) => (
@@ -172,7 +261,7 @@ export default function DetectPage() {
                 >
                   {mediaKind(item.file) === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.url} alt="" className="h-20 w-full object-cover" />
+                    <img src={item.url} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} className="h-20 w-full object-cover" />
                   ) : (
                     <span className="flex h-20 items-center justify-center bg-muted">
                       <FileVideo className="h-7 w-7 text-muted-foreground" />
@@ -211,9 +300,8 @@ export default function DetectPage() {
                 {selected.status === "running" ? `Analysing ${selected.file.name}` : "Waiting for the file before it"}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {mediaKind(selected.file) === "video"
-                  ? "Videos can take a minute without a graphics card."
-                  : "This usually takes a few seconds."}
+                {(selected.status === "running" && stage) ||
+                  (mediaKind(selected.file) === "video" ? "Videos can take a minute." : "This usually takes a few seconds.")}
               </p>
             </div>
           )}

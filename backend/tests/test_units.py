@@ -23,6 +23,10 @@ def test_calibration_hits_its_documented_points():
     assert ref.score(0) == pytest.approx(0.10, abs=1e-3)
     assert np.mean([ref.score(x) >= calibration.SUSPICIOUS for x in logits]) == pytest.approx(0.05, abs=2e-3)
     assert np.mean([ref.score(x) >= calibration.DEEPFAKE for x in logits]) == pytest.approx(0.01, abs=2e-3)
+    strictest = calibration.Reference.fit(logits, logits - 3)
+    assert (strictest.suspicious, strictest.deepfake) == (ref.suspicious, ref.deepfake)
+    bell = np.random.default_rng(1).normal(0, 1, 100)
+    assert calibration.Reference.fit(bell, few=True).deepfake >= calibration.Reference.fit(bell).deepfake
     half = calibration.Reference.fit(logits, share=0.5)
     assert np.mean([half.score(x) >= calibration.SUSPICIOUS for x in logits]) == pytest.approx(0.025, abs=2e-3)
     assert sum(calibration.BUDGET.values()) == pytest.approx(1)

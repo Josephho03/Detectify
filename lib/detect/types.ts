@@ -41,7 +41,7 @@ export type DetectionResult = {
   processing_time: number
   metadata?: ImageMetadata
   ela?: string
-  video?: { duration: number; fps: number; width: number; height: number; frames_analysed: number }
+  video?: { duration: number; fps?: number; width: number; height: number; frames_analysed: number }
 }
 
 /** Must match SUSPICIOUS and DEEPFAKE in backend/detectify/calibration.py. */

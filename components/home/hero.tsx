@@ -3,7 +3,6 @@
 import { motion } from "framer-motion"
 import { useState, useEffect } from "react"
 import { Scan } from "lucide-react"
-import evaluation from "@/backend/weights/evaluation.json"
 
 export default function Hero() {
   const [mounted, setMounted] = useState(false)
@@ -89,7 +88,7 @@ export default function Hero() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mx-auto mb-12 max-w-2xl text-lg text-pretty text-muted-foreground"
             >
-              Upload a photo or video and see whether its faces look swapped, blended or AI-generated, with the evidence
+              Choose a photo or video and see whether its faces look swapped, blended or AI-generated, with the evidence
               behind every result.
             </motion.p>
 
@@ -149,18 +148,16 @@ export default function Hero() {
               className="mt-16 grid grid-cols-3 gap-8 max-w-2xl mx-auto"
             >
               <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">{Object.keys(evaluation.detectors).length}</div>
-                <div className="text-sm text-muted-foreground mt-1">Independent detectors</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">
-                  {(evaluation.ensemble.rates.real.flagged_deepfake * 100).toFixed(1)}%
-                </div>
-                <div className="text-sm text-muted-foreground mt-1">Real test faces wrongly called fake</div>
+                <div className="text-3xl font-bold text-foreground">2</div>
+                <div className="text-sm text-muted-foreground mt-1">Detectors check every face</div>
               </div>
               <div className="text-center">
                 <div className="text-3xl font-bold text-foreground">0</div>
-                <div className="text-sm text-muted-foreground mt-1">Uploads stored</div>
+                <div className="text-sm text-muted-foreground mt-1">Files uploaded. Scans run on your device</div>
+              </div>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-foreground">Free</div>
+                <div className="text-sm text-muted-foreground mt-1">No account needed to scan</div>
               </div>
             </motion.div>
           </div>

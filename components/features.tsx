@@ -82,7 +82,7 @@ export default function Features() {
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Three detectors check every face for swaps, blending and AI
+                    Two detectors check every face for swaps, blending and AI
                     generation, and show the evidence for what they found.
                   </p>
                 </div>
@@ -206,8 +206,8 @@ export default function Features() {
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Images take a few seconds and short videos about a minute, even
-                    without a graphics card. Queue up to 10 files at once.
+                    Images take a few seconds and short videos about a minute, right
+                    in your browser. Queue up to 10 files at once.
                   </p>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export default function Features() {
                 {/* REVISION: Reduced font size on mobile */}
                 <div className="text-xs sm:text-sm text-muted-foreground flex flex-col gap-1 sm:gap-2">
                   <p className="text-justify">
-                    Every score is measured against real photos. Above 80 means only
+                    Every score is measured against real photos and videos. Above 80 means only
                     about 1 in 100 real faces would score as high.
                   </p>
                 </div>

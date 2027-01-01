@@ -124,13 +124,14 @@ export default function Home() {
           </div>
         </a>
 
-        {/* Center Nav (now behind right buttons) */}
-        <div className="absolute inset-0 flex items-center justify-center space-x-1 text-sm font-medium text-muted-foreground pointer-events-none z-[40]">
-          <div className="flex gap-1 pointer-events-auto">
+        {/* Centred on wide screens. On tablets it sits between the logo and the buttons, so nothing overlaps. */}
+        <div className="flex items-center justify-center text-sm font-medium text-muted-foreground pointer-events-none z-[40] lg:absolute lg:inset-0">
+          <div className="flex pointer-events-auto lg:gap-1">
             {navItems.map((item) => (
               <a
                 key={item.id}
-                className="relative px-3 py-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                href={item.id === "detect-now" ? "/detect" : `#${item.id}`}
+                className="relative whitespace-nowrap px-1.5 py-2 lg:px-3 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 onClick={(e) => {
                   e.preventDefault();
                   if (item.id === "detect-now") {
@@ -217,19 +218,8 @@ export default function Home() {
                   {item.label}
                 </button>
               ))}
-              <div className="border-t border-border/50 pt-4 mt-4 flex flex-col space-y-3">
-                <a
-                  href="/login"
-                  className="px-4 py-3 text-lg font-medium text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-background/50 cursor-pointer"
-                >
-                  Log In
-                </a>
-                <a
-                  href="/signup"
-                  className="px-4 py-3 text-lg font-bold text-center bg-gradient-to-b from-orange-500 to-orange-600 text-white rounded-lg shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-                >
-                  Sign Up
-                </a>
+              <div className="border-t border-border/50 pt-4 mt-4 flex items-center gap-4 px-4">
+                <AuthButtons />
               </div>
             </nav>
           </div>

@@ -93,7 +93,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen w-full relative bg-background">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-background">
       {/* Pearl Mist Background with Top Glow */}
       <div
         className="absolute inset-0 z-0"

@@ -1,12 +1,17 @@
 """Train the EfficientNet-B0 specialist (real / blended / synthetic).
 
     python -m training.train_detector --data data/crops --epochs 5
+    python -m training.train_detector --data data/crops --init weights/specialist.pth   # learn from more data
 
 Expected layout (made by prepare_crops.py):
-    data/crops/train/real, train/synthetic, heldout/real, heldout/synthetic
-    data/crops/train/swapped, heldout/swapped   (optional real face swaps)
-The held-out photos come from a different Open Images split, and held-out synthetic
-faces from different random seeds, so nothing is shared with training.
+    data/crops/train/real, train/synthetic, train/swapped   (swapped: genuine face swaps)
+    data/crops/val/...                                      (the same, to pick the best epoch)
+Nothing may be shared between train, val and test: use other photos, other people and, for
+FaceForensics++, its official split.
+
+Real and fake faces must be framed alike. The first version saw tight portraits only among
+the generated faces, and then called 7 in 10 real portraits fake. Mix tight and loose photos
+in both classes, and check with training/evaluate.py on photos from another source.
 """
 from __future__ import annotations
 
@@ -39,15 +44,6 @@ def items_for(root: Path):
             + [(p, SYNTHETIC) for p in fake])
 
 
-def split_validation(items):
-    """Half of the held-out set picks epochs and thresholds, the other half is the test set."""
-    key = lambda p: p.stem.rsplit("_", 1)[0]  # keep all faces of one photo together
-    groups = sorted({key(p) for p, _ in items})
-    random.Random(7).shuffle(groups)
-    val = set(groups[: len(groups) // 2])
-    return [i for i in items if key(i[0]) in val], [i for i in items if key(i[0]) not in val]
-
-
 @torch.no_grad()
 def predict(model, loader, device):
     model.eval()
@@ -77,28 +73,43 @@ def main():
     ap.add_argument("--lr", type=float, default=6e-4)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--init", type=Path, help="continue from these weights instead of starting over")
+    ap.add_argument("--keep", type=float, default=0.3, help="with --init: share of the old weights mixed back in, against forgetting")
+    ap.add_argument("--full-precision", action="store_true", help="needed on GTX 16xx cards, which fail in half precision")
     a = ap.parse_args()
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    # Channels-last is faster on CPUs and in half precision, but half as fast on a GTX 16xx card.
+    layout = torch.contiguous_format if a.full_precision else torch.channels_last
 
     train = CropDataset(items_for(a.data / "train"), train=True, seed=a.seed)
-    val_items, _ = split_validation(items_for(a.data / "heldout"))
-    val = CropDataset(val_items, train=False, seed=1)
+    val = CropDataset(items_for(a.data / "val"), train=False, seed=1)
     kw = dict(num_workers=a.workers)
     loader = DataLoader(train, a.batch, shuffle=True, drop_last=True, **kw)
     val_loader = DataLoader(val, 64, **kw)
     counts = np.bincount([l for _, l in train.items], minlength=3)
     print("train", dict(zip(CLASSES, counts.tolist())), "val", len(val), flush=True)
 
-    model = Specialist()
-    # A legacy pickle, so check_hash verifies the file before it is opened.
-    state = torch.hub.load_state_dict_from_url(PRETRAINED, map_location="cpu", check_hash=True, weights_only=False)
-    print(model.net.load_state_dict({k: v for k, v in state.items() if "classifier" not in k}, strict=False))
-    model.to(device).to(memory_format=torch.channels_last)
+    model, old = Specialist(), None
+    if a.init:
+        old = {k: v.float() if v.is_floating_point() else v for k, v in torch.load(a.init, map_location="cpu", weights_only=True).items()}
+        model.net.load_state_dict(old)
+    else:
+        # A legacy pickle, so check_hash verifies the file before it is opened.
+        state = torch.hub.load_state_dict_from_url(PRETRAINED, map_location="cpu", check_hash=True, weights_only=False)
+        print(model.net.load_state_dict({k: v for k, v in state.items() if "classifier" not in k}, strict=False))
+    model.to(device).to(memory_format=layout)
+
+    def weights() -> dict[str, torch.Tensor]:
+        """What is saved and measured. Averaging with the old weights keeps old skills while adding the new ones."""
+        now = {k: v.detach().cpu() for k, v in model.net.state_dict().items()}
+        return {k: v * (1 - a.keep) + old[k] * a.keep if old and v.is_floating_point() else v for k, v in now.items()}
+
+    judge = Specialist().to(device)
 
     head = [p for n, p in model.net.named_parameters() if "classifier" in n]
     body = [p for n, p in model.net.named_parameters() if "classifier" not in n]
-    opt = torch.optim.AdamW([{"params": body, "lr": a.lr}, {"params": head, "lr": a.lr * 5}], weight_decay=0.02)
+    opt = torch.optim.AdamW([{"params": body, "lr": a.lr}, {"params": head, "lr": a.lr * (1 if a.init else 5)}], weight_decay=0.02)
     steps = a.epochs * len(loader)
     warm = max(1, steps // 20)
     sched = torch.optim.lr_scheduler.LambdaLR(
@@ -107,17 +118,22 @@ def main():
     weight = torch.tensor([1.0, 0.5 * counts[0] / counts[1], 0.5 * counts[0] / max(1, counts[2])])
     loss_fn = torch.nn.CrossEntropyLoss(weight=(weight / weight.mean()).float().to(device), label_smoothing=0.05)
     dtype = torch.float16 if device.type == "cuda" else torch.bfloat16
-    scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
+    half = device.type == "cuda" and not a.full_precision
+    scaler = torch.amp.GradScaler(enabled=half)
 
     a.out.mkdir(exist_ok=True)
     best, history = 0.0, []
     for epoch in range(a.epochs):
         train.epoch = epoch
         model.train()
+        if a.init:  # small batches would spoil the statistics it already has
+            for m in model.modules():
+                if isinstance(m, torch.nn.BatchNorm2d):
+                    m.eval()
         t0, total = time.time(), 0.0
         for step, (x, y) in enumerate(loader):
-            x = x.to(device, memory_format=torch.channels_last)
-            with torch.autocast(device.type, dtype):
+            x = x.to(device, memory_format=layout)
+            with torch.autocast(device.type, dtype, enabled=half or device.type == "cpu"):
                 logits = model.class_logits(x)
             loss = loss_fn(logits.float(), y.to(device))
             opt.zero_grad(set_to_none=True)
@@ -129,13 +145,16 @@ def main():
             if step % 20 == 0:
                 print(f"epoch {epoch + 1} step {step}/{len(loader)} loss {total / (step + 1):.4f} "
                       f"{(step + 1) * a.batch / (time.time() - t0):.1f} img/s", flush=True)
-        m = metrics(*predict(model, val_loader, device))
+        judge.net.load_state_dict(weights())
+        m = metrics(*predict(judge, val_loader, device))
         history.append({"epoch": epoch + 1, "loss": round(total / len(loader), 4), **m})
         print(history[-1], flush=True)
-        if m["auc"] > best:
-            best = m["auc"]
+        # Both kinds of fakes count the same, however many of each there are.
+        kinds = [v for k, v in m.items() if k.startswith("auc_")]
+        if np.mean(kinds) > best:
+            best = float(np.mean(kinds))
             torch.save({k: v.detach().cpu().half().contiguous() if v.is_floating_point() else v.cpu()
-                        for k, v in model.net.state_dict().items()}, a.out / "specialist.pth")
+                        for k, v in weights().items()}, a.out / "specialist.pth")
         (a.out / "training_history.json").write_text(json.dumps(history, indent=2))
 
 

@@ -10,7 +10,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from detectify.pipeline import WEIGHTS, Pipeline
@@ -49,7 +49,7 @@ def detect_image(request: Request, file: UploadFile = File(...)):
 
 
 @app.post("/detect/video")
-def detect_video(request: Request, file: UploadFile = File(...), thorough: bool = Query(True)):
+def detect_video(request: Request, file: UploadFile = File(...)):
     check(file, "video", MAX_VIDEO)
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}:
@@ -60,7 +60,7 @@ def detect_video(request: Request, file: UploadFile = File(...), thorough: bool 
             while chunk := file.file.read(1 << 20):
                 out.write(chunk)
         try:
-            return request.app.state.pipeline.analyse_video(str(path), thorough=thorough)
+            return request.app.state.pipeline.analyse_video(str(path))
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
 

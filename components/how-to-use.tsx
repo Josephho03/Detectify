@@ -11,7 +11,7 @@ export function HowToUse() {
   const steps = [
     {
       icon: Upload,
-      title: "Upload Your Media",
+      title: "Choose Your Media",
       description: "Choose the photos or videos you want to check. JPG, PNG, WebP, MP4, MOV and WebM all work.",
       details:
         "Drop in up to 10 files at once, paste a screenshot, or click to browse.",
@@ -20,9 +20,9 @@ export function HowToUse() {
       icon: Scan,
       title: "AI Analysis",
       description:
-        "Three neural networks examine every face, each trained on a different kind of manipulation.",
+        "Two neural networks examine every face, each trained on different kinds of manipulation.",
       details:
-        "They look for face swaps, blending edges and AI-generated faces. File metadata is checked for editing and AI labels.",
+        "They run on your own device, so your file is never uploaded. File metadata is checked for editing and AI labels too.",
     },
     {
       icon: FileCheck,

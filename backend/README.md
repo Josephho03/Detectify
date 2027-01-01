@@ -1,8 +1,11 @@
-# Detectify backend
+# Detectify detectors
 
-One FastAPI service for images and video.
+Training, measuring and an optional server. **The website does not need any of this to run:** it
+scans inside the visitor's browser with the converted models in `public/engine/models`.
 
-## Run
+Use the server if you want scans to run on your own computer or graphics card instead.
+
+## Run the optional server
 
 ```bash
 cd backend
@@ -14,13 +17,16 @@ uvicorn main:app --port 8000
 ```
 
 For an NVIDIA card, install the CUDA build of PyTorch from pytorch.org first.
-`download_weights.py` fetches the two public face-swap detectors (about 340 MB). Without
-them the API still runs on the model in this repository, and says what is missing.
+`download_weights.py` fetches the public face-swap detector. Without it the server still runs on
+the model in this repository, and says what is missing.
+
+Then set `NEXT_PUBLIC_DETECT_API_URL=http://127.0.0.1:8000` in the website's `.env.local`. If the
+server does not answer, the website goes back to scanning in the browser.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /detect/image` | Analyse one image (20 MB) |
-| `POST /detect/video?thorough=true` | Analyse one video (100 MB, 10 minutes). `thorough=false` skips the largest model |
+| `POST /detect/video` | Analyse one video (100 MB, 10 minutes) |
 | `GET /model-info` | Measured accuracy |
 | `GET /health` | Status and installed detectors |
 
@@ -30,23 +36,22 @@ Set `ALLOWED_ORIGINS` (comma separated) when the website is not on `localhost:30
 
 1. YuNet finds the faces. In video, 16 frames are sampled and each person is tracked.
 2. Each detector scores each face with the cropping it was trained with.
-3. Scores are calibrated on real photos, so that about 5% of real faces reach 50 and 1% reach 80
+3. Scores are calibrated on real photos and videos, which have separate limits, so that about 5% of real faces reach 50 and 1% reach 80
    on any detector. The detectors share that false-alarm budget.
 4. The highest detector decides, because each one covers different manipulations.
 5. A metadata label saying the image is AI-generated outranks the models.
 
 | Detector | Trained on | Source and licence |
 | --- | --- | --- |
-| `specialist` (EfficientNet-B0) | Open Images photos, self-blended photos, StyleGAN2 faces | This repository |
+| `specialist` (EfficientNet-B0) | Open Images and FFHQ photos, FaceForensics++ clips, self-blended photos, StyleGAN faces | This repository |
 | `ffpp` (EfficientNet-B4) | FaceForensics++ c23 | [DeepfakeBench](https://github.com/SCLBD/DeepfakeBench), CC BY-NC 4.0 |
-| `dfdc` (EfficientNet-B7) | DFDC | [DFDC winning entry](https://github.com/selimsef/dfdc_deepfake_challenge), MIT |
 
-The CC BY-NC licence means the full ensemble is for non-commercial use, such as a university project.
+The CC BY-NC licence means Detectify is for non-commercial use, such as a university project.
 Face detection uses [YuNet](https://github.com/ShiqiYu/libfacedetection.train) (BSD 3-Clause).
 
-## Train it further on your GPU
+## Train it further
 
-The included model was trained on a CPU with a small data set. More data will improve it.
+More varied data is the best way to improve it.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -55,21 +60,21 @@ pip install -r requirements-dev.txt
 python -m training.prepare_crops --src PATH/TO/real_photos      --out data/crops/train/real
 python -m training.prepare_crops --src PATH/TO/ai_faces         --out data/crops/train/synthetic
 python -m training.prepare_crops --src PATH/TO/face_swap_videos --out data/crops/train/swapped
-# Do the same into data/crops/heldout/... with different people and videos.
+# The same for data/crops/val/..., and for data/crops/test/real/<group> and test/fake/<group>,
+# each with different people and videos.
 
-python -m training.train_detector --data data/crops --epochs 10
+python -m training.train_detector --data data/crops --init weights/specialist.pth --epochs 4 --lr 2e-4
 python -m training.evaluate --data data/crops
+python scripts/export_web.py        # converts the models for the browser
 ```
 
-- For FaceForensics++, use its official split. Fakes are made from the original videos, so a
-  random split puts the same people in training and test and inflates the accuracy. The first
-  version of this project had that problem.
-- Add faces from several generators, including diffusion models, to `synthetic`.
-- Put test-only fakes in `data/crops/extra/<name>/` to measure methods the model never saw.
-- To compare with the first version: `python -m training.evaluate --v1 models/image/image_model.pth`.
-
-Always run `evaluate` after training. It writes the calibration the API needs and the numbers
-shown on the Accuracy page.
+- **Frame real and fake faces alike.** The first version of this model saw tight portraits only among
+  the generated faces, and then called 7 in 10 real portraits fake.
+- **Keep people apart.** FaceForensics++ fakes are made from the original videos, so use its official
+  split. A random split puts the same people in training and test and inflates the accuracy.
+- **Add newer generators**, including diffusion models, to `synthetic`. They are not covered yet.
+- **Always run `evaluate` after training.** It writes the thresholds and the numbers on the Accuracy page.
+- GTX 16-series cards need `--full-precision`, and with 4 GB of memory `--batch 12`.
 
 ## Tests
 

@@ -1,8 +1,7 @@
-"""The three detectors and the preprocessing each one was trained with.
+"""The two detectors and the preprocessing each one was trained with.
 
 - specialist  EfficientNet-B0, trained in this repo. Classes: real, blended, synthetic.
 - ffpp        EfficientNet-B4 from DeepfakeBench, trained on FaceForensics++ (c23).
-- dfdc        EfficientNet-B7 from the winning DFDC entry (Seferbekov, 2020).
 
 Every detector takes an RGB frame plus a face box and returns P(manipulated).
 """
@@ -17,7 +16,7 @@ import timm
 import torch
 import torch.nn as nn
 
-from .faces import crop_with_margin, square_crop
+from .faces import square_crop
 
 SPECIALIST_ARCH = "tf_efficientnet_b0"
 SPECIALIST_SIZE = 224
@@ -130,43 +129,7 @@ class FFppB4(Detector):
         return out
 
 
-class DfdcB7(Detector):
-    name, size = "dfdc", 380
-
-    def __init__(self):
-        super().__init__()
-        self.net = timm.create_model("tf_efficientnet_b7", num_classes=1)
-
-    def crop(self, rgb, box):
-        crop, (x0, y0) = crop_with_margin(rgb, box, 1 / 3)
-        return crop, (x0, y0, x0 + crop.shape[1], y0 + crop.shape[0])
-
-    def prepare(self, rgb, box):
-        crop, _ = self.crop(rgb, box)
-        h, w = crop.shape[:2]
-        k = self.size / max(h, w)
-        crop = cv2.resize(crop, (max(1, int(w * k)), max(1, int(h * k))),
-                          interpolation=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA)
-        canvas = np.zeros((self.size, self.size, 3), np.uint8)
-        y, x = (self.size - crop.shape[0]) // 2, (self.size - crop.shape[1]) // 2
-        canvas[y : y + crop.shape[0], x : x + crop.shape[1]] = crop
-        return to_tensor(canvas, self.size, self.norm)
-
-    def fake_logit(self, x):
-        return self.net(x)[:, 0]
-
-    @staticmethod
-    def convert(checkpoint: dict) -> dict:
-        out = {}
-        for key, value in checkpoint["state_dict"].items():
-            key = key.removeprefix("module.")
-            if key.startswith("encoder.classifier."):
-                continue
-            out[key.replace("encoder.", "", 1) if key.startswith("encoder.") else key.replace("fc.", "classifier.")] = value
-        return out
-
-
-DETECTORS = {c.name: c for c in (Specialist, FFppB4, DfdcB7)}
+DETECTORS = {c.name: c for c in (Specialist, FFppB4)}
 
 
 def load_detector(name: str, weights_dir: Path, device="cpu") -> Detector:

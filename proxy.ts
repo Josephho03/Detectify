@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
-const PROTECTED = ["/detect", "/history", "/account", "/admin"];
-
 export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,10 +35,8 @@ export async function proxy(req: NextRequest) {
     return redirect;
   }
 
-  if (req.nextUrl.pathname.startsWith("/detect")) {
-    await supabase.from("profiles").update({ updated_at: new Date().toISOString() }).eq("id", user.id);
-  }
   return res;
 }
 
-export const config = { matcher: ["/detect/:path*", "/history/:path*", "/account/:path*", "/admin/:path*"] };
+// Scanning is open to everyone. Only pages with personal data need an account.
+export const config = { matcher: ["/history/:path*", "/account/:path*", "/admin/:path*"] };

@@ -1,0 +1,4 @@
+# Model files must never have their line endings changed.
+*.onnx binary
+*.pth binary
+*.wasm binary

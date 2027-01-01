@@ -47,6 +47,8 @@ npm install
 npm run dev
 ```
 
+The chat assistant needs an `OPENAI_API_KEY` with credit. Without one it gives prepared answers, and the response header `X-Assistant-Offline` says why, for example `insufficient_quota`.
+
 Python is only needed to train the detectors or to run them on a server: see [`backend`](backend).
 
 ## Where things are
